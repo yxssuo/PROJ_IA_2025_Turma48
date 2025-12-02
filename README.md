@@ -1,92 +1,59 @@
-# Projeto: Char-RNN para Geração de Letras de Música
+# PROJ_IA_2025_Turma48
+# Gerador de Letras Musicais com Char-RNN
 
-Este projeto implementa uma IA generativa **treinada do zero**, utilizando uma **Rede Neural Recorrente (RNN) com LSTM** para gerar textos letra por letra. O modelo é treinado em um conjunto de letras de músicas, permitindo gerar novas letras no mesmo estilo.
+## Equipe
+- Matheus gomes santos — RA: 2225108463
+Turma: 48 | Curso: Ciencia da computação | Período: Noturno | Ano: 2025
 
----
+## Problema
+Compor letras musicais é uma tarefa criativa que exige tempo e experiência. 
+Para artistas iniciantes, criar ideias consistentes pode ser difícil. 
+Este projeto busca automatizar parcialmente esse processo usando um modelo Char-RNN 
+capaz de gerar letras originais a partir de um texto inicial fornecido pelo usuário.
 
-## 🎯 Objetivo do Projeto
 
-Criar um modelo de IA capaz de:
+## Abordagem de IA
+Foi utilizado um modelo Char-RNN baseado em uma rede LSTM, treinado caracter por 
+caractere para aprender padrões linguísticos do dataset de letras musicais. 
+A métrica principal acompanhada durante o treinamento foi a curva de loss e a 
+perplexidade, usadas para avaliar a qualidade do aprendizado.
 
-* Aprender padrões de escrita de músicas
-* Gerar texto original baseado em um dataset
-* Demonstrar domínio de preparação de dados, modelagem, treinamento e visualização
-* Incluir gráficos de perda de treinamento (requisito do professor)
 
----
+## Dados
+O dataset consiste em um arquivo .txt contendo letras musicais em português, 
+coletadas manualmente. Todo o texto foi unificado em um único arquivo, 
+convertido para minúsculas e limpo para remover caracteres inválidos.
 
-## 📁 Estrutura do Projeto
+Arquivo utilizado:
+data/corpse.txt
 
-```
-char-rnn-project/
+
+## Como reproduzir
+pip install -r requirements.txt
+python train_char_rnn.py --data_path data/corpus.txt
+python generate.py
+
+## Resultados do Projeto
+<img width="604" height="457" alt="image" src="https://github.com/user-attachments/assets/df3c9a0d-d4d2-41b3-a42a-ac450fa6ce88" />
+<img width="1400" height="600" alt="image" src="https://github.com/user-attachments/assets/afcdd1a0-482b-4fee-b834-62b62da6eba0" />
+<img width="800" height="500" alt="image" src="https://github.com/user-attachments/assets/40bce3ff-1474-4bee-af4f-e8ed31842264" />
+
+# Estrutura
+
+project/
 │
 ├── data/
-│   └── corpus.txt           # Dataset com letras de músicas
+│ └── corpse.txt
 │
-├── train_char_rnn.py        # Script de treinamento
-├── generate.py              # Script para gerar texto treinado
-├── README.md                # Este arquivo
-└── models/
-    └── char_rnn.pth         # Modelo treinado salvo (gerado após treinamento)
-```
-
----
-
-## 🧠 Como o Modelo Funciona
-
-A IA usa uma RNN com LSTM que aprende sequência de caracteres. Ela prevê o próximo caractere dado um histórico anterior.
-
-Fluxo:
-
-1. Carrega o dataset
-2. Cria um vocabulário de caracteres únicos
-3. Converte texto em índices
-4. Treina a RNN para prever o próximo caractere
-5. Salva o modelo
-6. Usa temperatura para gerar texto
-
----
-
-## 🚀 Como Treinar o Modelo
-
-Execute no terminal:
-
-```
-python train_char_rnn.py
-```
-
-O script vai:
-
-* Ler `data/corpus.txt`
-* Preparar os dados
-* Treinar o modelo
-* Gerar gráficos de perda
-* Salvar `models/char_rnn.pth`
-
----
-
-## 🎵 Como Gerar Texto
-
-Após treinar o modelo, execute:
-
-```
-python generate.py
-```
-
-Isso irá gerar uma nova letra baseada no estilo do dataset.
-
----
-
-## 📊 Gráficos Incluídos
-
-O script de treinamento gera automaticamente:
-
-* Curva de perda (loss) por epoch
-
-Arquivo salvo:
-
-```
-plots/loss.png
-```
-
-Você pode usar essa imagem no relatório do projeto.
+├── plots/
+│ ├── loss_curve.png
+│ ├── perplexity_curve.png
+│ ├── char_distribution.png
+│
+├── checkpoints/
+│ ├── ck_epoch20.pt
+│
+├── train_char_rnn.py
+├── generate.py
+├── requirements.txt
+└── README.md

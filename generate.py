@@ -1,44 +1,95 @@
-#!/usr/bin/env python3
-"""
-generate.py
-Carrega um checkpoint salvo e gera texto a partir de um prompt fornecido pelo usuário.
-
-Uso:
-    python generate.py --checkpoint checkpoints/ck_epoch10.pt --prompt "eu sou" --length 300 --temp 0.8
-"""
-
-import argparse
 import torch
+import torch.nn as nn
+import json
+
+# ---------------------
+# Modelo (igual ao do treino!)
+# ---------------------
+class CharRNN(nn.Module):
+    def __init__(self, vocab_size, embed_size=128, hidden_size=256, num_layers=2, dropout=0.2):
+        super().__init__()
+        self.embed = nn.Embedding(vocab_size, embed_size)
+        self.lstm = nn.LSTM(embed_size, hidden_size, num_layers=num_layers,
+                            batch_first=True, dropout=dropout)
+        self.fc = nn.Linear(hidden_size, vocab_size)
+
+    def forward(self, x, hidden=None):
+        x = self.embed(x)
+        out, hidden = self.lstm(x, hidden)
+        logits = self.fc(out)
+        return logits, hidden
 
 
-def load_checkpoint(path, device='cpu'):
-    ck = torch.load(path, map_location=device)
-    return ck
+# ---------------------
+# Carregar checkpoint .pt
+# ---------------------
+def load_checkpoint(path):
+    ck = torch.load(path, map_location="cpu")
+
+    stoi = ck["vocab"]["stoi"]
+    itos = ck["vocab"]["itos"]
+
+    vocab_size = len(stoi)
+
+    args = ck["args"]
+
+    model = CharRNN(
+        vocab_size=vocab_size,
+        embed_size=args["embed_size"],
+        hidden_size=args["hidden_size"],
+        num_layers=args["num_layers"],
+        dropout=args["dropout"]
+    )
+
+    model.load_state_dict(ck["model_state"])
+    model.eval()
+
+    return model, stoi, itos
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--checkpoint', type=str, required=True)
-    parser.add_argument('--prompt', type=str, default=' ')
-    parser.add_argument('--length', type=int, default=400)
-    parser.add_argument('--temp', type=float, default=0.8)
-    parser.add_argument('--device', type=str, default='cpu')
-    args = parser.parse_args()
+# ---------------------
+# Gerar texto
+# ---------------------
+def sample(model, start_text, stoi, itos, length=400, temperature=0.8):
+    model.eval()
 
-    device = torch.device(args.device)
-    ck = load_checkpoint(args.checkpoint, device=device)
+    if len(start_text) == 0:
+        start_text = " "
 
-    # rebuild model architecture from ck['args']
-    ck_args = ck.get('args', {})
-    vocab = ck.get('vocab', None)
-    if vocab is None:
-        raise ValueError('Checkpoint não contém vocabulário.')
+    start_text = start_text.rstrip() + " "
 
-    stoi = vocab['stoi']
-    itos = {int(k): v for k, v in vocab['itos'].items()} if isinstance(vocab['itos'].keys(), dict) else vocab['itos']
+    input_ids = [stoi.get(c, 0) for c in start_text]
+    input_seq = torch.tensor([input_ids], dtype=torch.long)
 
-    # import local CharRNN definition
-    # To avoid duplication, we reimplement minimal model here matching train script hyperparams
-    import torch.nn as nn
+    hidden = None
+    generated = list(start_text)
 
-    class CharRNN(nn.M
+    with torch.no_grad():
+        logits, hidden = model(input_seq, hidden)
+        last_id = input_seq[:, -1].unsqueeze(1)
+
+        for _ in range(length):
+            logits, hidden = model(last_id, hidden)
+            logits = logits[:, -1, :] / temperature
+            probs = torch.softmax(logits, dim=-1).squeeze(0)
+            idx = torch.multinomial(probs, 1).item()
+
+            generated.append(itos[idx])
+            last_id = torch.tensor([[idx]], dtype=torch.long)
+
+    return "".join(generated)
+
+
+# ---------------------
+# Programa principal
+# ---------------------
+if __name__ == "__main__":
+    print("Carregando ck_epoch20.pt (ou outro checkpoint)...")
+    model, stoi, itos = load_checkpoint("checkpoints/ck_epoch20.pt")
+
+    print("Digite o texto inicial:")
+    start = input("> ")
+
+    result = sample(model, start, stoi, itos)
+    print("\n --- TEXTO GERADO ---\n")
+    print(result)
