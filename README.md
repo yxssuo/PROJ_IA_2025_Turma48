@@ -57,7 +57,3 @@ project/
 ├── generate.py
 ├── requirements.txt
 └── README.md
-
-Estrutura
-
-(src/, data/, models/, reports/, notebooks/)
